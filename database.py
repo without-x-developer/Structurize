@@ -19,6 +19,7 @@ def create_database():
     c = conn.cursor()
     c.execute('''CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
                 email TEXT UNIQUE NOT NULL,
                 password TEXT NOT NULL,
                 verified INTEGER DEFAULT 0,
@@ -26,19 +27,16 @@ def create_database():
     conn.commit()
     conn.close()
 
-def register_user(email, password):
+def register_user(name, email, password):  # Добавлен параметр name
     conn = sqlite3.connect('users.db')
     c = conn.cursor()
     
-    # Генерация верификационного кода
     verification_code = secrets.token_urlsafe(16)
-    
-    # Хеширование пароля
     hashed_password = hashlib.sha256(password.encode()).hexdigest()
     
     try:
-        c.execute("INSERT INTO users (email, password, verification_code) VALUES (?, ?, ?)",
-                  (email, hashed_password, verification_code))
+        c.execute("INSERT INTO users (name, email, password, verification_code) VALUES (?, ?, ?, ?)",
+                  (name, email, hashed_password, verification_code))
         conn.commit()
         return verification_code
     except sqlite3.IntegrityError:
@@ -54,6 +52,14 @@ def verify_email(code):
     updated = c.rowcount > 0
     conn.close()
     return updated
+
+def get_user_name(email):
+    conn = sqlite3.connect('users.db')
+    c = conn.cursor()
+    c.execute("SELECT name FROM users WHERE email = ?", (email,))
+    result = c.fetchone()
+    conn.close()
+    return result[0] if result else "Пользователь"
 
 def authenticate_user(email, password):
     conn = sqlite3.connect('users.db')
